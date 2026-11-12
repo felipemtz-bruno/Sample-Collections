@@ -13,6 +13,115 @@ config:
         username: ""
         password: ""
       bypassProxy: ""
+
+docs:
+  content: |-
+    # Weather API
+
+    A Bruno collection for fetching current weather data from the [OpenWeatherMap API](https://openweathermap.org/current). Requests cover a handful of sample cities and demonstrate querying by both geographic coordinates and city name.
+
+    ## Base URL
+
+    ```
+    https://api.openweathermap.org/data/2.5
+    ```
+
+    ## Authentication
+
+    All requests require an OpenWeatherMap API key passed as the `appid` query parameter. The key is stored as the environment variable `API-Key` (secret) and injected into each request via `{{API-Key}}`.
+
+    Make sure your active environment defines `API-Key` before sending any request.
+
+    ## Variables
+
+    | Name | Scope | Purpose |
+    |------|-------|---------|
+    | `API-Key` | environment (secret) | OpenWeatherMap API key appended as `appid`. |
+    | `tempF` | runtime | Temperature in Fahrenheit, typically populated by a post-response script. |
+    | `feelsLikeF` | runtime | "Feels like" temperature in Fahrenheit, typically populated by a post-response script. |
+
+    ## Requests
+
+    The collection includes five example requests, all using `GET /weather`:
+
+    | Request | Query Style | Parameters |
+    |---------|-------------|------------|
+    | **Seattle** | Coordinates | `lat=47.60621`, `lon=-122.33207` |
+    | **San Francisco weather** | Coordinates | `lat=37.7749`, `lon=-122.4194` |
+    | **London Weather** | City name | `q=london` |
+    | **Mumbai Weather** | City name | `q=Mumbai` |
+    | **Honolulu Weather** | City name | `q=Honolulu` |
+
+    ### Query by Coordinates
+
+    ```http
+    GET /data/2.5/weather?lat={lat}&lon={lon}&appid={{API-Key}}
+    ```
+
+    - `lat` — latitude in decimal degrees
+    - `lon` — longitude in decimal degrees
+
+    ### Query by City Name
+
+    ```http
+    GET /data/2.5/weather?q={city}&appid={{API-Key}}
+    ```
+
+    - `q` — city name (optionally `city,state,country`)
+
+    ## Optional Parameters
+
+    These can be appended to any of the requests:
+
+    | Parameter | Values | Description |
+    |-----------|--------|-------------|
+    | `units` | `standard`, `metric`, `imperial` | Units for temperature and wind speed. Defaults to `standard` (Kelvin). |
+    | `lang` | ISO language code | Language for the `weather.description` field. |
+    | `mode` | `json`, `xml`, `html` | Response format. Defaults to `json`. |
+
+    ## Example
+
+    ```bash
+    curl "https://api.openweathermap.org/data/2.5/weather?q=london&appid=YOUR_API_KEY&units=metric"
+    ```
+
+    ### Example Response (truncated)
+
+    ```json
+    {
+      "coord": { "lon": -0.1257, "lat": 51.5085 },
+      "weather": [
+        { "id": 803, "main": "Clouds", "description": "broken clouds", "icon": "04d" }
+      ],
+      "main": {
+        "temp": 15.2,
+        "feels_like": 14.6,
+        "temp_min": 13.9,
+        "temp_max": 16.4,
+        "pressure": 1015,
+        "humidity": 72
+      },
+      "wind": { "speed": 4.1, "deg": 220 },
+      "name": "London",
+      "cod": 200
+    }
+    ```
+
+    ## Response Codes
+
+    | Code | Meaning |
+    |------|---------|
+    | `200` | Success — weather data returned. |
+    | `401` | Invalid or missing API key. |
+    | `404` | City or coordinates not found. |
+    | `429` | Rate limit exceeded. |
+    | `5xx` | OpenWeatherMap service error. |
+
+    ## Notes
+
+    - The free OpenWeatherMap tier returns temperatures in Kelvin by default. Add `units=metric` or `units=imperial`, or convert in a post-response script and store the result in the `tempF` / `feelsLikeF` runtime variables for reuse by downstream requests.
+    - Newly issued API keys can take a short time to activate before requests succeed.
+  type: text/markdown
 bundled: false
 extensions:
   bruno:

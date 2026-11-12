@@ -34,6 +34,69 @@ runtime:
         bru.setVar('feelsLikeF', kelvinToFahrenheit(feelsLikeK));
 
         console.log(`${res('name')}: ${bru.getVar('tempF')}°F (feels like ${bru.getVar('feelsLikeF')}°F)`);
+    - type: tests
+      code: |-
+        test("status code is 200", function() {
+          expect(res.getStatus()).to.equal(200);
+        });
+
+        test("response time is below 2000ms", function() {
+          expect(res.getResponseTime()).to.be.below(2000);
+        });
+
+        test("content-type is application/json", function() {
+          expect(res.getHeader('content-type')).to.include('application/json');
+        });
+
+        test("response has coord with lat and lon", function() {
+          const body = res.getBody();
+          expect(body).to.have.property('coord');
+          expect(body.coord).to.have.property('lat');
+          expect(body.coord).to.have.property('lon');
+          expect(body.coord.lat).to.be.a('number');
+          expect(body.coord.lon).to.be.a('number');
+        });
+
+        test("weather is a non-empty array", function() {
+          const weather = res('weather');
+          expect(weather).to.be.an('array');
+          expect(weather).to.have.length.above(0);
+        });
+
+        test("first weather entry has expected fields", function() {
+          const w = res('weather')[0];
+          expect(w).to.have.property('id');
+          expect(w).to.have.property('main');
+          expect(w).to.have.property('description');
+          expect(w).to.have.property('icon');
+        });
+
+        test("main contains temperature and humidity", function() {
+          const main = res('main');
+          expect(main).to.have.property('temp');
+          expect(main).to.have.property('feels_like');
+          expect(main).to.have.property('humidity');
+          expect(main.temp).to.be.a('number');
+          expect(main.humidity).to.be.a('number');
+        });
+
+        test("wind data is present", function() {
+          const wind = res('wind');
+          expect(wind).to.have.property('speed');
+          expect(wind.speed).to.be.a('number');
+        });
+
+        test("sys contains country code", function() {
+          expect(res('sys.country')).to.be.a('string');
+        });
+
+        test("response cod is 200", function() {
+          expect(res('cod')).to.equal(200);
+        });
+
+        test("city name is present", function() {
+          expect(res('name')).to.be.a('string');
+        });
   assertions:
     - expression: res.status
       operator: eq
@@ -45,3 +108,132 @@ settings:
   followRedirects: true
   maxRedirects: 5
   forwardAuthorizationHeader: true
+
+examples:
+  - name: 200OK
+    request:
+      url: https://api.openweathermap.org/data/2.5/weather?lat=47.60621&lon=-122.33207&appid={{API-Key}}
+      method: GET
+      params:
+        - name: lat
+          value: "47.60621"
+          type: query
+        - name: lon
+          value: "-122.33207"
+          type: query
+        - name: appid
+          value: "{{API-Key}}"
+          type: query
+    response:
+      status: 200
+      statusText: OK
+      headers:
+        - name: date
+          value: Mon, 26 Oct 2026 19:26:59 GMT
+        - name: content-type
+          value: application/json; charset=utf-8
+        - name: content-length
+          value: "542"
+        - name: connection
+          value: keep-alive
+        - name: x-cache-key
+          value: /data/2.5/weather?c1a68df0a977d334213c7c2f0532c36a=null&lat=47.61&lon=-122.33
+        - name: access-control-allow-origin
+          value: "*"
+        - name: access-control-allow-credentials
+          value: "true"
+        - name: access-control-allow-methods
+          value: GET, POST
+      body:
+        type: json
+        data: |-
+          {
+            "coord": {
+              "lon": -122.3321,
+              "lat": 47.6062
+            },
+            "weather": [
+              {
+                "id": 500,
+                "main": "Rain",
+                "description": "light rain",
+                "icon": "10d"
+              }
+            ],
+            "base": "stations",
+            "main": {
+              "temp": 285.11,
+              "feels_like": 284.69,
+              "temp_min": 284.08,
+              "temp_max": 286.03,
+              "pressure": 1016,
+              "humidity": 89,
+              "sea_level": 1016,
+              "grnd_level": 1015
+            },
+            "visibility": 10000,
+            "wind": {
+              "speed": 1.34,
+              "deg": 323,
+              "gust": 1.79
+            },
+            "rain": {
+              "1h": 0.24
+            },
+            "clouds": {
+              "all": 75
+            },
+            "dt": 1793042720,
+            "sys": {
+              "type": 2,
+              "id": 2110356,
+              "country": "US",
+              "sunrise": 1793025859,
+              "sunset": 1793062920
+            },
+            "timezone": -25200,
+            "id": 5809844,
+            "name": "Seattle",
+            "cod": 200
+          }
+  - name: "401"
+    request:
+      url: https://api.openweathermap.org/data/2.5/weather?lat=47.60621&lon=-122.33207&appid={{API-Key}}
+      method: GET
+      params:
+        - name: lat
+          value: "47.60621"
+          type: query
+        - name: lon
+          value: "-122.33207"
+          type: query
+        - name: appid
+          value: "{{API-Key}}"
+          type: query
+    response:
+      status: 401
+      statusText: Unauthorized
+      headers:
+        - name: date
+          value: Mon, 26 Oct 2026 19:28:08 GMT
+        - name: content-type
+          value: application/json; charset=utf-8
+        - name: content-length
+          value: "108"
+        - name: connection
+          value: keep-alive
+        - name: x-cache-key
+          value: /data/2.5/weather?%7B%7BAPI-Key%7D%7D=null&lat=47.61&lon=-122.33
+        - name: access-control-allow-origin
+          value: "*"
+        - name: access-control-allow-credentials
+          value: "true"
+        - name: access-control-allow-methods
+          value: GET, POST
+      body:
+        type: json
+        data: |-
+          {
+            "cod": 401,
+            "message": "Invalid API key. Please see https://openweathermap.org/faq#error401 for more info."
+          }
