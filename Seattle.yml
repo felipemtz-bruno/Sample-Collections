@@ -5,7 +5,7 @@ info:
 
 http:
   method: GET
-  url: https://api.openweathermap.org/data/2.5/weather?lat=47.60621&lon=-122.33207&appid={{API-Key}}
+  url: "{{baseUrl}}/data/2.5/weather?lat=47.60621&lon=-122.33207&appid={{API-Key}}"
   params:
     - name: lat
       value: "47.60621"
@@ -34,6 +34,8 @@ runtime:
         bru.setVar('feelsLikeF', kelvinToFahrenheit(feelsLikeK));
 
         console.log(`${res('name')}: ${bru.getVar('tempF')}°F (feels like ${bru.getVar('feelsLikeF')}°F)`);
+
+        bru
     - type: tests
       code: |-
         test("status code is 200", function() {
@@ -101,6 +103,7 @@ runtime:
     - expression: res.status
       operator: eq
       value: "200"
+      disabled: true
 
 settings:
   encodeUrl: true
@@ -237,3 +240,132 @@ examples:
             "cod": 401,
             "message": "Invalid API key. Please see https://openweathermap.org/faq#error401 for more info."
           }
+
+docs: |-
+  # Current Weather
+
+  Retrieves current weather conditions for a specific geographic location from the OpenWeatherMap API.
+
+  ## Overview
+
+  This endpoint returns real-time weather data including temperature, humidity, wind, cloud cover, and general conditions for the coordinates provided. The sample request is configured for **Seattle, WA** (latitude `47.60621`, longitude `-122.33207`).
+
+  ## Request
+
+  **Method:** `GET`
+
+  **URL:** `https://api.openweathermap.org/data/2.5/weather`
+
+  ### Query Parameters
+
+  | Parameter | Type   | Required | Description |
+  |-----------|--------|----------|-------------|
+  | `lat`     | number | Yes      | Latitude of the location (e.g. `47.60621`). |
+  | `lon`     | number | Yes      | Longitude of the location (e.g. `-122.33207`). |
+  | `appid`   | string | Yes      | OpenWeatherMap API key. Supplied via the `{{API-Key}}` environment variable. |
+
+  ## Authentication
+
+  Authentication is handled through the `appid` query parameter. The key is stored as the secret environment variable `API-Key` and injected automatically at request time.
+
+  ## Example Request
+
+  ```http
+  GET https://api.openweathermap.org/data/2.5/weather?lat=47.60621&lon=-122.33207&appid={{API-Key}}
+  ```
+
+  ```bash
+  curl "https://api.openweathermap.org/data/2.5/weather?lat=47.60621&lon=-122.33207&appid=YOUR_API_KEY"
+  ```
+
+  ## Response
+
+  **Status:** `200 OK`
+
+  Returns a JSON object describing the current weather at the requested coordinates.
+
+  ### Response Fields
+
+  | Field | Type | Description |
+  |-------|------|-------------|
+  | `coord.lon` / `coord.lat` | number | Coordinates of the location. |
+  | `weather[]` | array | List of weather conditions. Each entry contains `id`, `main`, `description`, and `icon`. |
+  | `base` | string | Internal parameter from the provider. |
+  | `main.temp` | number | Current temperature (Kelvin by default). |
+  | `main.feels_like` | number | Human-perceived temperature. |
+  | `main.temp_min` / `main.temp_max` | number | Min/max observed temperatures. |
+  | `main.pressure` | number | Atmospheric pressure (hPa). |
+  | `main.humidity` | number | Humidity percentage. |
+  | `main.sea_level` / `main.grnd_level` | number | Pressure at sea and ground level (hPa). |
+  | `visibility` | number | Visibility in meters. |
+  | `wind.speed` | number | Wind speed. |
+  | `wind.deg` | number | Wind direction in degrees. |
+  | `wind.gust` | number | Wind gust speed. |
+  | `clouds.all` | number | Cloudiness percentage. |
+  | `dt` | number | Time of data calculation (Unix UTC). |
+  | `sys.country` | string | ISO country code. |
+  | `sys.sunrise` / `sys.sunset` | number | Sunrise/sunset times (Unix UTC). |
+  | `timezone` | number | Timezone offset from UTC in seconds. |
+  | `id` | number | City ID. |
+  | `name` | string | City name. |
+  | `cod` | number | Internal response code. |
+
+  ### Example Response
+
+  ```json
+  {
+    "coord": { "lon": -122.3321, "lat": 47.6062 },
+    "weather": [
+      {
+        "id": 803,
+        "main": "Clouds",
+        "description": "broken clouds",
+        "icon": "04d"
+      }
+    ],
+    "base": "stations",
+    "main": {
+      "temp": 285.32,
+      "feels_like": 284.15,
+      "temp_min": 283.71,
+      "temp_max": 286.48,
+      "pressure": 1018,
+      "humidity": 72,
+      "sea_level": 1018,
+      "grnd_level": 1015
+    },
+    "visibility": 10000,
+    "wind": { "speed": 3.6, "deg": 220, "gust": 5.1 },
+    "clouds": { "all": 75 },
+    "dt": 1700000000,
+    "sys": {
+      "type": 2,
+      "id": 2041452,
+      "country": "US",
+      "sunrise": 1699970000,
+      "sunset": 1700004000
+    },
+    "timezone": -28800,
+    "id": 5809844,
+    "name": "Seattle",
+    "cod": 200
+  }
+  ```
+
+  ## Runtime Variables
+
+  After the request runs, these runtime variables are available for use in later requests or scripts:
+
+  | Variable | Description |
+  |----------|-------------|
+  | `tempF` | Current temperature converted to Fahrenheit. |
+  | `feelsLikeF` | "Feels like" temperature converted to Fahrenheit. |
+
+  ## Error Handling
+
+  | Status | Meaning |
+  |--------|---------|
+  | `401 Unauthorized` | Missing or invalid `appid`. Verify the `API-Key` environment variable. |
+  | `404 Not Found` | No data available for the provided coordinates. |
+  | `429 Too Many Requests` | API rate limit exceeded. |
+  | `5xx` | OpenWeatherMap service error — retry later. |
