@@ -34,8 +34,6 @@ runtime:
         bru.setVar('feelsLikeF', kelvinToFahrenheit(feelsLikeK));
 
         console.log(`${res('name')}: ${bru.getVar('tempF')}°F (feels like ${bru.getVar('feelsLikeF')}°F)`);
-
-        bru
     - type: tests
       code: |-
         test("status code is 200", function() {
