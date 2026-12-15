@@ -1,5 +1,8 @@
 name: Weather-API
+color: "#CE4F3B"
 variables:
+  - name: baseUrl
+    value: https://api.openweathermap.org
+    description: ""
   - secret: true
     name: API-Key
-    description: ""
